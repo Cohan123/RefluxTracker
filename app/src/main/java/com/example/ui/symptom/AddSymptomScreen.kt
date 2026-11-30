@@ -64,6 +64,7 @@ import com.example.ui.components.IntensityBadge
 import com.example.ui.theme.SymptomMild
 import com.example.ui.theme.SymptomModerate
 import com.example.ui.theme.SymptomSevere
+import com.example.util.DateTimeUtils
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -72,13 +73,18 @@ fun AddSymptomScreen(
     viewModel: RefluxViewModel,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
-    symptomId: Long? = null
+    symptomId: Long? = null,
+    initialDayOffset: Int = 0
 ) {
     val isEditing = symptomId != null
     val allActivities by viewModel.allActivities.collectAsStateWithLifecycle()
     val allRemedies by viewModel.allRemedies.collectAsStateWithLifecycle()
 
-    var symptomTimestamp by remember { mutableStateOf(System.currentTimeMillis()) }
+    // Retroactive entries must start on the selected timeline day; the picker
+    // then keeps that date when only the time is changed.
+    var symptomTimestamp by remember {
+        mutableStateOf(DateTimeUtils.timestampForDayOffset(initialDayOffset))
+    }
     var selectedSymptomTypes by remember { mutableStateOf(setOf(SymptomTypes.SODBRENNEN)) }
     var primarySymptomType by remember { mutableStateOf<String?>(null) }
     var intensityFloat by remember { mutableFloatStateOf(5.0f) }

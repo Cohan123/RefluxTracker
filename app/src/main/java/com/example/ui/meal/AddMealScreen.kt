@@ -74,6 +74,7 @@ import com.example.data.model.FoodEntity
 import com.example.data.model.MealTypes
 import com.example.ui.RefluxViewModel
 import com.example.ui.components.DateTimePickerCard
+import com.example.util.DateTimeUtils
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -81,13 +82,19 @@ fun AddMealScreen(
     viewModel: RefluxViewModel,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
-    mealId: Long? = null
+    mealId: Long? = null,
+    initialDayOffset: Int = 0
 ) {
     val isEditing = mealId != null
     val allFoods by viewModel.allFoods.collectAsStateWithLifecycle()
+    val allCategories by viewModel.allCategories.collectAsStateWithLifecycle()
     val habits by viewModel.habits.collectAsStateWithLifecycle()
 
-    var mealTimestamp by remember { mutableStateOf(System.currentTimeMillis()) }
+    // A new entry starts on the day selected in the timeline, never silently
+    // on today. Editing is authoritative and overwrites this in LaunchedEffect.
+    var mealTimestamp by remember {
+        mutableStateOf(DateTimeUtils.timestampForDayOffset(initialDayOffset))
+    }
     var selectedMealType by remember { mutableStateOf(MealTypes.FRUEHSTUECK) }
     var selectedPortion by remember { mutableStateOf("Normal") }
     var notes by remember { mutableStateOf("") }
@@ -131,7 +138,7 @@ fun AddMealScreen(
         } else {
             allFoods.filter {
                 it.name.contains(query, ignoreCase = true) ||
-                    FoodCategories.labels(FoodCategories.decode(it.categories))
+                    FoodCategories.labels(FoodCategories.decode(it.categories, allCategories), allCategories)
                         .any { label -> label.contains(query, ignoreCase = true) }
             }
         }
@@ -501,6 +508,7 @@ fun AddMealScreen(
             FoodPickerOverlay(
                 foods = filteredFoods,
                 selectedFoods = selectedFoods.value,
+                categories = allCategories,
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
                 onToggle = { food ->
@@ -548,7 +556,7 @@ fun AddMealScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        FoodCategories.ALL.forEach { category ->
+                        allCategories.forEach { category ->
                             FilterChip(
                                 selected = category.key in newFoodCategories,
                                 onClick = {
@@ -569,7 +577,7 @@ fun AddMealScreen(
                     onClick = {
                         if (newFoodName.isNotBlank()) {
                             val trimmed = newFoodName.trim()
-                            val categories = FoodCategories.normalize(newFoodCategories)
+                            val categories = FoodCategories.normalize(newFoodCategories, allCategories)
                             viewModel.addCustomFood(
                                 name = trimmed,
                                 categories = categories
@@ -579,7 +587,7 @@ fun AddMealScreen(
                                     name = trimmed,
                                     category = "Eigene Lebensmittel",
                                     isCustom = true,
-                                    categories = FoodCategories.encode(categories)
+                                    categories = FoodCategories.encode(categories, allCategories)
                                 )
                                 selectedFoods.value = selectedFoods.value + addedFood
                             }
@@ -614,6 +622,7 @@ fun AddMealScreen(
 private fun FoodPickerOverlay(
     foods: List<FoodEntity>,
     selectedFoods: Set<FoodEntity>,
+    categories: List<FoodCategories.Definition>,
     query: String,
     onQueryChange: (String) -> Unit,
     onToggle: (FoodEntity) -> Unit,
@@ -730,7 +739,8 @@ private fun FoodPickerOverlay(
                         items(foods, key = { it.id }) { food ->
                             val isSelected = selectedFoods.any { it.id == food.id }
                             val categoryLabels = FoodCategories.labels(
-                                FoodCategories.decode(food.categories)
+                                FoodCategories.decode(food.categories, categories),
+                                categories
                             )
                             Row(
                                 modifier = Modifier

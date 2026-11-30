@@ -57,19 +57,44 @@ object FoodCategories {
 
     private val byKey: Map<String, Definition> = ALL.associateBy { it.key }
 
-    fun label(key: String): String = byKey[key]?.label ?: key
+    /**
+     * Default catalogue plus user-defined categories. Custom keys never replace
+     * a built-in key, so existing assignments and their meaning stay stable.
+     */
+    fun definitions(custom: List<Definition> = emptyList()): List<Definition> {
+        if (custom.isEmpty()) return ALL
+        val builtInKeys = ALL.map { it.key }.toSet()
+        return ALL + custom
+            .filter { it.key.isNotBlank() && it.key !in builtInKeys }
+            .distinctBy { it.key }
+    }
 
-    /** Keeps only known keys, removes duplicates and preserves catalogue order. */
-    fun normalize(keys: Iterable<String>): List<String> {
+    fun label(key: String, custom: List<Definition> = emptyList()): String =
+        definitions(custom).firstOrNull { it.key == key }?.label ?: byKey[key]?.label ?: key
+
+    /**
+     * Keeps only known keys (defaults + [custom]), removes duplicates and
+     * preserves catalogue order with custom entries appended.
+     */
+    fun normalize(keys: Iterable<String>, custom: List<Definition> = emptyList()): List<String> {
         val selected = keys.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-        return ALL.map { it.key }.filter { it in selected }
+        return definitions(custom).map { it.key }.filter { it in selected }
     }
 
     /** Decodes the comma-separated keys stored in `foods.categories`. */
-    fun decode(stored: String): List<String> =
-        normalize(stored.split(','))
+    fun decode(stored: String, custom: List<Definition> = emptyList()): List<String> =
+        normalize(stored.split(','), custom)
 
-    fun encode(keys: Iterable<String>): String = normalize(keys).joinToString(",")
+    /** Decodes stored keys without filtering - used to scrub a deleted category. */
+    fun decodeRaw(stored: String): List<String> =
+        stored.split(',')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
 
-    fun labels(keys: Iterable<String>): List<String> = normalize(keys).map(::label)
+    fun encode(keys: Iterable<String>, custom: List<Definition> = emptyList()): String =
+        normalize(keys, custom).joinToString(",")
+
+    fun labels(keys: Iterable<String>, custom: List<Definition> = emptyList()): List<String> =
+        normalize(keys, custom).map { label(it, custom) }
 }

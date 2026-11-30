@@ -11,7 +11,7 @@ Hilft, persönliche Auslöser für Reflux / Sodbrennen zu erkennen, indem man Ma
 - **Mahlzeiten erfassen** — Zeitpunkt (auch rückwirkend), Mahlzeit-Typ (Frühstück, Mittag-, Abendessen, Snack, Getränk, Sonstiges), Portionsgröße, Notiz, zugeordnete Lebensmittel; nach dem Speichern springt die Tagesansicht automatisch auf das gespeicherte Datum
 - **Lebensmittel-Auswahl über der Tastatur** — suchbare, scrollbare Auswahl mit eigener Suche; die Eingabezeile bleibt über der Bildschirmtastatur sichtbar (`adjustResize` + `imePadding`)
 - **Gewohnheiten** — deterministisch aus der Mahlzeitenhistorie erkannt (mind. 3 ähnliche Mahlzeiten an mind. 3 Tagen); Vorschläge bei der Eingabe, Verwaltung mit Umbenennen, Lebensmittelauswahl, Häufigkeit, typischer Uhrzeit, letzter Nutzung und Löschen
-- **Lebensmittel-Kategorien** — manuell zuweisbare Analysemerkmale (Fettig, Scharf, Sauer, Tomate, Zitrus, Schokolade, Kaffee/Koffein, Alkohol, Kohlensäure, Zwiebel/Knoblauch, Süß, Deftig, Frittiert, Stark würzig, Schwarz-/Grüntee, Milchprodukt, Sehr heiß, Große Portion), Mehrfachauswahl pro Lebensmittel; „Groß“ auf Mahlzeitenebene zählt als große Portion
+- **Lebensmittel-Kategorien** — manuell zuweisbare Analysemerkmale (Fettig, Scharf, Sauer, Tomate, Zitrus, Schokolade, Kaffee/Koffein, Alkohol, Kohlensäure, Zwiebel/Knoblauch, Süß, Deftig, Frittiert, Stark würzig, Schwarz-/Grüntee, Milchprodukt, Sehr heiß, Große Portion), Mehrfachauswahl pro Lebensmittel; „Groß“ auf Mahlzeitenebene zählt als große Portion. Eigene Kategorien (z. B. „Gluten“) können im Bereich Lebensmittel angelegt, umbenannt und gelöscht werden; sie werden dauerhaft gespeichert und automatisch in allen Auswertungen berücksichtigt
 - **Mahlzeiten bearbeiten** — bestehende Einträge inkl. Datum/Uhrzeit, Typ, Portion und Lebensmittelauswahl ändern
 - **Symptome erfassen** — Zeitpunkt (auch rückwirkend), mehrere Symptomarten gleichzeitig, Intensität (0–10), Dauer, Notiz sowie beliebig viele Tätigkeiten/Auslöser und Maßnahmen (Kataloge erweiterbar)
 - **Symptome bearbeiten** — bestehende Einträge inkl. Datum/Uhrzeit, Mehrfachauswahl und Katalogdetails ändern
@@ -84,7 +84,7 @@ val summary = RefluxAnalyticsService.getAnalyticsSummary(
 - **Täglicher GERD-Burden (0–100):** `60 % · (Ø Intensität / 10) + 40 % · (min(Symptomzahl, 4) / 4)`. Ein dokumentierter Tag ohne Symptome hat Burden 0; ein Tag **ohne jeden Eintrag** ist `null` und wird nie als symptomfrei gewertet. Spitze = Burden ≥ `max(Mittelwert + Standardabweichung, Mittelwert + 10)` über die dokumentierten Tage.
 - **Verlauf:** lineare Tendenz über dokumentierte Tage (mind. 3, inkl. dokumentierter symptomfreier Tage, ohne fehlende Tage). Der Halbzeitvergleich mittelt die erste und zweite Hälfte des Fensters getrennt über dokumentierte Tage; `Veränderung % = (zweite − erste) / erste · 100`, negativ = Besserung.
 - **Tageszeit-Heatmap:** 24 Stunden-Buckets mit Anzahl, Intensitätssumme und Ø Intensität. Das stärkste zusammenhängende 5-Stunden-Fenster basiert auf starken Symptomen (Intensität ≥ 6), sofern mindestens 3 davon vorliegen, sonst auf allen Symptomen; ein Hinweistext erscheint erst ab 3 Beobachtungen und mindestens 50 % Anteil im Fenster.
-- **Kategorie-Korrelationen / Trigger-Matrix:** Vergleich je Mahlzeit mit vs. ohne Faktor im 30-Min.–4-Std.-Fenster. Relative Veränderung nur bei mindestens 3 Mahlzeiten je Gruppe und Basiswahrscheinlichkeit ≥ 5 %; sonst nur Prozentpunkte. Datenqualität richtet sich nach der kleineren Gruppe. Fehlende Kategorien zählen weder positiv noch negativ. Ausgewertet werden alle Kategorien aus `FoodCategories` (inkl. große Portion) und die Verhaltensfaktoren „Abendmahlzeit ab 18 Uhr“ / „späte Mahlzeit ab 21 Uhr“. Zusammenhänge sind ausdrücklich keine Kausalität.
+- **Kategorie-Korrelationen / Trigger-Matrix:** Vergleich je Mahlzeit mit vs. ohne Faktor im 30-Min.–4-Std.-Fenster. Relative Veränderung nur bei mindestens 3 Mahlzeiten je Gruppe und Basiswahrscheinlichkeit ≥ 5 %; sonst nur Prozentpunkte. Datenqualität richtet sich nach der kleineren Gruppe. Fehlende Kategorien zählen weder positiv noch negativ. Ausgewertet werden alle Kategorien aus `FoodCategories` (inkl. große Portion) sowie alle selbst angelegten Kategorien und die Verhaltensfaktoren „Abendmahlzeit ab 18 Uhr“ / „späte Mahlzeit ab 21 Uhr“. Zusammenhänge sind ausdrücklich keine Kausalität.
 - **Nicht auswertbar:** Stress, Schlafqualität, Abstand zum Schlafbeginn und Medikamenteneinnahme pro Mahlzeit werden als „nicht erfasst“ ausgewiesen, statt einen Effekt zu behaupten.
 - **Grenzfälle:** Leere Datenmengen liefern eine gültige leere Zusammenfassung. Fehlende Dauern werden bei Dauer-Mittelwerten ignoriert. Die Ergebnisse sind beschreibend und keine medizinische Kausalaussage.
 
@@ -153,10 +153,23 @@ Voraussetzungen: JDK 17+, Android SDK mit Platform 36 und Build-Tools 36.0.0.
 - `MIGRATION_2_3` fügt beide Spalten/Tabellen hinzu und befüllt `foods.categories` nur für exakt benannte Lebensmittel des mitgelieferten Startkatalogs, sofern die Spalte noch leer ist. Bestehende, nicht kategorisierte Lebensmittel bleiben unverändert gültig.
 - `Migration2To3Test` baut eine echte v2-Datenbank auf und prüft Daten­erhalt, Backfill, leere Kategorien bei eigenen Lebensmitteln sowie die neuen DAOs.
 
+### Schema-Version 4 (eigene Auswertungskategorien)
+
+- `food_categories` speichert nur vom Nutzer angelegte Kategorien als stabiles `key` plus Anzeige-`label`. Die 18 Standardkategorien bleiben in `FoodCategories` und werden nicht dupliziert.
+- Der Schlüssel wird einmalig aus dem Namen erzeugt (`custom_…`) und bleibt beim Umbenennen unverändert; damit bleiben bestehende Zuweisungen gültig.
+- Beim Löschen einer eigenen Kategorie wird ihr Schlüssel aus `foods.categories` aller Lebensmittel entfernt; Mahlzeiten, Symptome und alle anderen Kategorien bleiben unverändert.
+- `MIGRATION_3_4` legt die Tabelle an, ohne vorhandene Daten zu verändern; `Migration3To4Test` prüft Daten­erhalt und die neue Tabelle.
+
 ### Bugfixes 2026-11-23
 
 - **Gewohnheiten-Verwaltung:** Gleiche Lebensmittel zu unterschiedlichen Tageszeiten erzeugten zwei Habit-Cluster mit identischer Signatur. Die doppelten Schlüssel ließen `LazyColumn` beim Öffnen und nach dem Löschen abstürzen. Die Signatur enthält jetzt einen 3-Stunden-Zeitblock; Kollisionen werden vor der Ausgabe zusammengeführt. Overrides im alten Format bleiben gültig.
 - **Lebensmittel-Kategorien:** Süß, Deftig, Frittiert, Stark würzig, Schwarz-/Grüntee, Milchprodukt und Sehr heiß ergänzt. Bestehende Schlüssel, gespeicherte Kategorien und die Auswertungslogik bleiben unverändert; die Chips erscheinen automatisch in allen Kategorie-Auswahlen.
+
+### Änderungen 2026-11-30
+
+- **Rückwirkende Einträge:** Das Formular „Zeitpunkt der Mahlzeit“ bzw. „Zeitpunkt des Auftretens“ startet jetzt auf dem in der Timeline gewählten Tag statt auf „heute“. Die Datums-/Uhrzeit-Auswahl behält jeweils die andere Komponente. Nach dem Speichern eines Symptoms folgt die Tagesansicht seinem Datum (bisher nur bei Mahlzeiten). Bestehende Einträge werden nicht verschoben.
+- **Dashboard-Kontrast:** Die drei Überblickskarten nutzen feste dunkle Textfarben auf ihren hellen Farbtönen. Zuvor folgte der Text dem Theme und wurde im Dark Mode auf hellem Hintergrund fast weiß (Kontrast ~1,3:1). WCAG-AA-Kontrast (≥ 4,5:1) ist jetzt per `MetricCardContrastTest` abgesichert.
+- **Eigene Kategorien:** Neuer Verwaltungsbildschirm unter „Lebensmittel“, neue Tabelle und Migration, dynamische Chips in Erfassung/Bearbeitung sowie automatische Berücksichtigung in Trigger-Matrix und Arztbericht.
 
 ### Änderungen dieser Ausbaustufe
 

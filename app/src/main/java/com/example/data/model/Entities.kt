@@ -27,6 +27,17 @@ data class FoodEntity(
     val categories: String = ""
 )
 
+/**
+ * A user-defined analysis category. The [key] is generated once and never
+ * changes, so renaming the [label] cannot invalidate stored food assignments.
+ * Built-in categories stay in [FoodCategories] and are not stored here.
+ */
+@Entity(tableName = "food_categories")
+data class FoodCategoryEntity(
+    @PrimaryKey val key: String,
+    val label: String
+)
+
 @Entity(
     tableName = "meals",
     indices = [Index(value = ["timestamp"])]

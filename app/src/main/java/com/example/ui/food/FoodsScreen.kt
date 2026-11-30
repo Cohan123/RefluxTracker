@@ -63,9 +63,11 @@ import com.example.ui.RefluxViewModel
 fun FoodsScreen(
     viewModel: RefluxViewModel,
     onNavigateToHabits: () -> Unit = {},
+    onNavigateToCustomCategories: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val allFoods by viewModel.allFoods.collectAsStateWithLifecycle()
+    val allCategories by viewModel.allCategories.collectAsStateWithLifecycle()
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("Alle") }
@@ -89,7 +91,7 @@ fun FoodsScreen(
 
     fun openEditor(food: FoodEntity) {
         editingFood = food
-        editingCategories = FoodCategories.decode(food.categories).toSet()
+        editingCategories = FoodCategories.decode(food.categories, allCategories).toSet()
     }
 
     Scaffold(
@@ -146,6 +148,22 @@ fun FoodsScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Erkannte Gewohnheiten verwalten")
                 }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onNavigateToCustomCategories,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("open_custom_categories_button"),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Eigene Auswertungskategorien verwalten")
+                }
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // Search field
@@ -197,7 +215,8 @@ fun FoodsScreen(
             ) {
                 items(displayedFoods, key = { it.id }) { food ->
                     val analysisCategories = FoodCategories.labels(
-                        FoodCategories.decode(food.categories)
+                        FoodCategories.decode(food.categories, allCategories),
+                        allCategories
                     )
                     Card(
                         modifier = Modifier
@@ -280,6 +299,7 @@ fun FoodsScreen(
 
     if (showAddDialog) {
         CategoryDialog(
+            categories = allCategories,
             title = "Neues Lebensmittel",
             confirmLabel = "Speichern",
             name = newFoodName,
@@ -295,7 +315,7 @@ fun FoodsScreen(
             onConfirm = {
                 viewModel.addCustomFood(
                     name = newFoodName.trim(),
-                    categories = FoodCategories.normalize(newFoodCategories)
+                    categories = FoodCategories.normalize(newFoodCategories, allCategories)
                 )
                 showAddDialog = false
                 newFoodName = ""
@@ -306,6 +326,7 @@ fun FoodsScreen(
 
     editingFood?.let { food ->
         CategoryDialog(
+            categories = allCategories,
             title = food.name,
             confirmLabel = "Kategorien speichern",
             name = null,
@@ -325,6 +346,7 @@ fun FoodsScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CategoryDialog(
+    categories: List<FoodCategories.Definition>,
     title: String,
     confirmLabel: String,
     name: String?,
@@ -365,7 +387,7 @@ private fun CategoryDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    FoodCategories.ALL.forEach { category ->
+                    categories.forEach { category ->
                         FilterChip(
                             selected = category.key in selected,
                             onClick = {
@@ -385,7 +407,11 @@ private fun CategoryDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onConfirm, enabled = confirmEnabled) {
+            Button(
+                onClick = onConfirm,
+                enabled = confirmEnabled,
+                modifier = Modifier.testTag("food_category_save_button")
+            ) {
                 Text(confirmLabel)
             }
         },

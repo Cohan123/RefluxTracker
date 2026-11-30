@@ -44,6 +44,26 @@ class DateTimeUtilsLocalDayTest {
     }
 
     @Test
+    fun `timestamp for day offset keeps the time of day and selects the right date`() {
+        val now = calendar(2026, Calendar.NOVEMBER, 30, 14, 25)
+        val yesterday = DateTimeUtils.timestampForDayOffset(-1, now)
+
+        assertEquals(-1, DateTimeUtils.localDayOffset(yesterday, now))
+        assertEquals(calendar(2026, Calendar.NOVEMBER, 29, 14, 25), yesterday)
+        assertEquals(0, DateTimeUtils.localDayOffset(DateTimeUtils.timestampForDayOffset(0, now), now))
+    }
+
+    @Test
+    fun `day offset timestamp crosses a DST change without shifting the clock time`() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Berlin"))
+        val afterChange = calendar(2026, Calendar.MARCH, 29, 12, 0)
+        val previousDay = DateTimeUtils.timestampForDayOffset(-1, afterChange)
+
+        assertEquals(-1, DateTimeUtils.localDayOffset(previousDay, afterChange))
+        assertEquals(12 * 60, DateTimeUtils.minutesOfDay(previousDay))
+    }
+
+    @Test
     fun `minutes of day and start of local day use local midnight`() {
         val timestamp = calendar(2026, Calendar.NOVEMBER, 19, 7, 45)
         assertEquals(7 * 60 + 45, DateTimeUtils.minutesOfDay(timestamp))

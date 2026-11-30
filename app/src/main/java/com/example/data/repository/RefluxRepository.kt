@@ -3,6 +3,7 @@ package com.example.data.repository
 import androidx.room.withTransaction
 import com.example.data.local.ActivityDao
 import com.example.data.local.AppDatabase
+import com.example.data.local.FoodCategoryDao
 import com.example.data.local.FoodDao
 import com.example.data.local.HabitOverrideDao
 import com.example.data.local.InitialCatalogData
@@ -12,6 +13,7 @@ import com.example.data.local.RemedyDao
 import com.example.data.local.SymptomDao
 import com.example.data.model.ActivityEntity
 import com.example.data.model.FoodCategories
+import com.example.data.model.FoodCategoryEntity
 import com.example.data.model.FoodEntity
 import com.example.data.model.HabitOverrideEntity
 import com.example.data.model.ImportedEntry
@@ -46,6 +48,7 @@ data class ImportWriteResult(
 class RefluxRepository(
     private val database: AppDatabase,
     private val foodDao: FoodDao,
+    private val foodCategoryDao: FoodCategoryDao,
     private val mealDao: MealDao,
     private val symptomDao: SymptomDao,
     private val activityDao: ActivityDao,
@@ -53,6 +56,7 @@ class RefluxRepository(
     private val habitOverrideDao: HabitOverrideDao
 ) {
     val allFoods: Flow<List<FoodEntity>> = foodDao.getAllFoods()
+    val allFoodCategories: Flow<List<FoodCategoryEntity>> = foodCategoryDao.getAllCategories()
     val allMealsWithFoods: Flow<List<MealWithFoods>> = mealDao.getAllMealsWithFoods()
     val allSymptoms: Flow<List<SymptomEntity>> = symptomDao.getAllSymptoms()
     val allSymptomsWithDetails: Flow<List<SymptomWithDetails>> =
@@ -72,13 +76,14 @@ class RefluxRepository(
     suspend fun insertCustomFood(
         name: String,
         category: String = "Eigene Lebensmittel",
-        categories: List<String> = emptyList()
+        categories: List<String> = emptyList(),
+        customCategories: List<FoodCategories.Definition> = emptyList()
     ): Long {
         return withContext(Dispatchers.IO) {
             val trimmed = name.trim()
             require(trimmed.isNotEmpty()) { "Food name must not be blank" }
             val key = catalogKey(trimmed)
-            val encoded = FoodCategories.encode(categories)
+            val encoded = FoodCategories.encode(categories, customCategories)
             // Match the same normalized key that import uses so "Kaffee" /
             // "kaffee" and "Käse" / "Kaese" do not create parallel entries.
             val existing = foodDao.getFoods().firstOrNull { catalogKey(it.name) == key }
@@ -102,11 +107,78 @@ class RefluxRepository(
     }
 
     /** Replaces the analysis categories of a food. Returns `false` if it is gone. */
-    suspend fun updateFoodCategories(foodId: Long, categories: List<String>): Boolean {
+    suspend fun updateFoodCategories(
+        foodId: Long,
+        categories: List<String>,
+        customCategories: List<FoodCategories.Definition> = emptyList()
+    ): Boolean {
         return withContext(Dispatchers.IO) {
             val existing = foodDao.getFoodById(foodId) ?: return@withContext false
-            foodDao.updateCategories(existing.id, FoodCategories.encode(categories))
+            foodDao.updateCategories(
+                existing.id,
+                FoodCategories.encode(categories, customCategories)
+            )
             true
+        }
+    }
+
+    suspend fun customCategoryDefinitions(): List<FoodCategories.Definition> =
+        withContext(Dispatchers.IO) {
+            foodCategoryDao.getCategories().map {
+                FoodCategories.Definition(it.key, it.label)
+            }
+        }
+
+    /**
+     * Creates a durable user-defined analysis category. The key is derived from
+     * the label once and kept stable; renaming later cannot orphan assignments.
+     * Returns the generated key.
+     */
+    suspend fun addCustomCategory(label: String): String = withContext(Dispatchers.IO) {
+        val trimmed = label.trim()
+        require(trimmed.isNotEmpty()) { "Category label must not be blank" }
+
+        val used = (
+            FoodCategories.ALL.map { it.key } + foodCategoryDao.getCategories().map { it.key }
+            ).toSet()
+        val base = "custom_" + trimmed.lowercase(Locale.GERMAN)
+            .replace(Regex("[^a-z0-9]+"), "_")
+            .trim('_')
+            .ifEmpty { "category" }
+        var key = base
+        var suffix = 2
+        while (key in used) {
+            key = "${base}_$suffix"
+            suffix++
+        }
+        foodCategoryDao.insert(FoodCategoryEntity(key = key, label = trimmed))
+        key
+    }
+
+    /** Renames a custom category without changing its stable key. */
+    suspend fun updateCustomCategory(key: String, label: String): Boolean =
+        withContext(Dispatchers.IO) {
+            val trimmed = label.trim()
+            if (trimmed.isEmpty()) return@withContext false
+            val existing = foodCategoryDao.getByKey(key) ?: return@withContext false
+            foodCategoryDao.update(existing.copy(label = trimmed))
+            true
+        }
+
+    /**
+     * Deletes a custom category and removes its key from every food that used
+     * it. Other assignments and all meal/symptom history stay untouched.
+     */
+    suspend fun deleteCustomCategory(key: String) = withContext(Dispatchers.IO) {
+        database.withTransaction {
+            foodCategoryDao.deleteByKey(key)
+            foodDao.getFoods().forEach { food ->
+                val assigned = FoodCategories.decodeRaw(food.categories)
+                val remaining = assigned.filterNot { it == key }
+                if (remaining.size != assigned.size) {
+                    foodDao.updateCategories(food.id, remaining.joinToString(","))
+                }
+            }
         }
     }
 
@@ -626,6 +698,7 @@ class RefluxRepository(
             return RefluxRepository(
                 database = database,
                 foodDao = database.foodDao(),
+                foodCategoryDao = database.foodCategoryDao(),
                 mealDao = database.mealDao(),
                 symptomDao = database.symptomDao(),
                 activityDao = database.activityDao(),

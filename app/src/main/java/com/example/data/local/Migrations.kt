@@ -124,3 +124,19 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         }
     }
 }
+
+/**
+ * Schema v4 stores user-defined analysis categories. The built-in catalogue
+ * remains in code, so no existing food assignment is touched: only custom
+ * categories created by the user are added to this table.
+ */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `food_categories` (" +
+                "`key` TEXT NOT NULL, " +
+                "`label` TEXT NOT NULL, " +
+                "PRIMARY KEY(`key`))"
+        )
+    }
+}

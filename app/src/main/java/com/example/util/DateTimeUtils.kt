@@ -67,6 +67,17 @@ object DateTimeUtils {
     }
 
     /**
+     * Timestamp on the local day [offsetDays] relative to [now], keeping the
+     * current time of day. Used to prefill an add form from the selected
+     * timeline day so a retroactive entry never silently gets today's date.
+     */
+    fun timestampForDayOffset(offsetDays: Int, now: Long = System.currentTimeMillis()): Long =
+        Calendar.getInstance().apply {
+            timeInMillis = now
+            add(Calendar.DAY_OF_YEAR, offsetDays)
+        }.timeInMillis
+
+    /**
      * Signed local calendar-day difference: `-1` means yesterday, `0` today.
      *
      * Iterating the calendar instead of dividing by 24 h keeps the result

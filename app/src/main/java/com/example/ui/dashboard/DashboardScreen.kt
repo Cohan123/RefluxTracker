@@ -53,6 +53,8 @@ import com.example.ui.RefluxViewModel
 import com.example.ui.components.DataQualityBadge
 import com.example.ui.components.HighDensityMetricCard
 import com.example.ui.components.MedicalDisclaimerCard
+import com.example.ui.theme.MetricCardContent
+import com.example.ui.theme.MetricCardLabel
 import com.example.ui.theme.MetricIntensityBg
 import com.example.ui.theme.MetricMealsBg
 import com.example.ui.theme.MetricSymptomsBg
@@ -182,7 +184,8 @@ fun DashboardScreen(
                     title = "Mahlzeiten",
                     value = "${state.todayMealsCount}",
                     containerColor = MetricMealsBg,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    contentColor = MetricCardContent,
+                    labelColor = MetricCardLabel,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -190,7 +193,8 @@ fun DashboardScreen(
                     title = "Symptome",
                     value = "${state.todaySymptomsCount}",
                     containerColor = MetricSymptomsBg,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    contentColor = MetricCardContent,
+                    labelColor = MetricCardLabel,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -199,7 +203,8 @@ fun DashboardScreen(
                     title = "Ø Stärke",
                     value = avgText,
                     containerColor = MetricIntensityBg,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    contentColor = MetricCardContent,
+                    labelColor = MetricCardLabel,
                     modifier = Modifier.weight(1f)
                 )
             }

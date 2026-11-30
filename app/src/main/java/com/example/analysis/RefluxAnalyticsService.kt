@@ -305,7 +305,8 @@ object RefluxAnalyticsService {
         symptoms: List<SymptomWithDetails>,
         timeWindowDays: Int,
         nowMillis: Long = System.currentTimeMillis(),
-        timeZone: TimeZone = TimeZone.getDefault()
+        timeZone: TimeZone = TimeZone.getDefault(),
+        categories: List<FoodCategories.Definition> = FoodCategories.ALL
     ): AnalyticsSummary {
         require(timeWindowDays in 1..MAX_WINDOW_DAYS) {
             "timeWindowDays must be between 1 and $MAX_WINDOW_DAYS"
@@ -330,7 +331,7 @@ object RefluxAnalyticsService {
         )
         val trend = buildBurdenTrend(dailyBurden)
         val timeOfDay = buildTimeOfDay(filteredSymptoms, timeZone)
-        val factors = buildFactorAssociations(filteredMeals, sortedSymptoms, timeZone)
+        val factors = buildFactorAssociations(filteredMeals, sortedSymptoms, timeZone, categories)
         val insights = buildInsights(timeOfDay, trend, factors)
         val durations = filteredSymptoms.mapNotNull { it.validDuration() }
 
@@ -371,13 +372,15 @@ object RefluxAnalyticsService {
         symptoms: List<SymptomWithDetails>,
         window: AnalyticsWindow,
         nowMillis: Long = System.currentTimeMillis(),
-        timeZone: TimeZone = TimeZone.getDefault()
+        timeZone: TimeZone = TimeZone.getDefault(),
+        categories: List<FoodCategories.Definition> = FoodCategories.ALL
     ): AnalyticsSummary = getAnalyticsSummary(
         meals = meals,
         symptoms = symptoms,
         timeWindowDays = window.days,
         nowMillis = nowMillis,
-        timeZone = timeZone
+        timeZone = timeZone,
+        categories = categories
     )
 
     /**
@@ -962,7 +965,8 @@ object RefluxAnalyticsService {
     private fun buildFactorAssociations(
         meals: List<MealWithFoods>,
         sortedSymptoms: List<SymptomWithDetails>,
-        timeZone: TimeZone
+        timeZone: TimeZone,
+        categories: List<FoodCategories.Definition> = FoodCategories.ALL
     ): List<FactorAssociation> {
         if (meals.size < 2) return emptyList()
 
@@ -990,7 +994,8 @@ object RefluxAnalyticsService {
 
         val factorDefinitions = mutableListOf<FactorDefinition>()
 
-        for (category in FoodCategories.ALL) {
+        val allCategories = FoodCategories.definitions(categories)
+        for (category in allCategories) {
             factorDefinitions += FactorDefinition(
                 key = "category:${category.key}",
                 label = category.label,
@@ -999,11 +1004,11 @@ object RefluxAnalyticsService {
                     if (category.key == FoodCategories.LARGE_PORTION) {
                         isLargePortion(meal.meal.portion) ||
                             meal.foods.any {
-                                category.key in FoodCategories.decode(it.categories)
+                                category.key in FoodCategories.decode(it.categories, allCategories)
                             }
                     } else {
                         meal.foods.any {
-                            category.key in FoodCategories.decode(it.categories)
+                            category.key in FoodCategories.decode(it.categories, allCategories)
                         }
                     }
                 }

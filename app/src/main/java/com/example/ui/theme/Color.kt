@@ -59,6 +59,13 @@ val MetricMealsBg = Color(0xFFDDE6D3)
 val MetricSymptomsBg = Color(0xFFE7E3D1)
 val MetricIntensityBg = Color(0xFFF2E0D8)
 
+// The card backgrounds above are fixed light tints. Their foregrounds must be
+// fixed as well: theme tokens such as onSurface/onSurfaceVariant turn nearly
+// white in dark mode and become unreadable on these light tints (WCAG contrast
+// around 1.3:1). These pairs reach >7:1 in both themes.
+val MetricCardContent = Color(0xFF1A1C18)
+val MetricCardLabel = Color(0xFF43493E)
+
 // Symptom intensity indicators
 val SymptomMild = Color(0xFF386B1F)
 val SymptomModerate = Color(0xFFB86A1D)

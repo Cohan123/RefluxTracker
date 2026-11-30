@@ -81,4 +81,48 @@ class FoodCategoriesTest {
             FoodCategories.decode("large_portion,fat")
         )
     }
+
+    @Test
+    fun `custom categories are appended without replacing built-in keys`() {
+        val gluten = FoodCategories.Definition("custom_gluten", "Gluten")
+        val all = FoodCategories.definitions(listOf(gluten))
+
+        assertEquals(19, all.size)
+        assertEquals(FoodCategories.ALL, all.take(18))
+        assertEquals(gluten, all.last())
+
+        // A custom entry cannot shadow a built-in key.
+        val shadow = FoodCategories.definitions(
+            listOf(FoodCategories.Definition(FoodCategories.FAT, "Falsch"))
+        )
+        assertEquals("Fettig", FoodCategories.label(FoodCategories.FAT, shadow))
+        assertEquals(18, shadow.size)
+    }
+
+    @Test
+    fun `custom keys survive encode decode and labels`() {
+        val custom = listOf(FoodCategories.Definition("custom_gluten", "Gluten"))
+
+        assertEquals(
+            "fat,custom_gluten",
+            FoodCategories.encode(listOf("custom_gluten", "fat", "unknown"), custom)
+        )
+        assertEquals(
+            listOf("fat", "custom_gluten"),
+            FoodCategories.decode("custom_gluten,fat", custom)
+        )
+        assertEquals(
+            listOf("Fettig", "Gluten"),
+            FoodCategories.labels(listOf(FoodCategories.FAT, "custom_gluten"), custom)
+        )
+        assertEquals("Gluten", FoodCategories.label("custom_gluten", custom))
+    }
+
+    @Test
+    fun `decodeRaw keeps unknown keys so a deleted category can be scrubbed`() {
+        assertEquals(
+            listOf("fat", "custom_gluten"),
+            FoodCategories.decodeRaw(" fat , custom_gluten ,fat, ")
+        )
+    }
 }

@@ -128,4 +128,57 @@ class RefluxViewModelDateTest {
         assertTrue(DateTimeUtils.localDayOffset(moved.meal.timestamp) == -2)
         assertTrue(allMeals.any { DateTimeUtils.localDayOffset(it.meal.timestamp) == 0 })
     }
+
+    @Test
+    fun `saving a symptom for a past date selects that day immediately`() = runBlocking {
+        val pastTimestamp = DateTimeUtils.getStartAndEndOfDay(-2).first + 12 * 60 * 60 * 1000L
+
+        viewModel.addSymptom(
+            timestamp = pastTimestamp,
+            symptomType = "Sodbrennen",
+            intensity = 6,
+            durationMinutes = null,
+            notes = "nachgetragen"
+        )
+
+        withTimeout(5_000) {
+            while (viewModel.selectedDayOffset.value != -2) delay(10)
+        }
+        val timeline = withTimeout(5_000) {
+            viewModel.timelineForSelectedDay.first { entries ->
+                entries.any { it is TimelineEntry.Symptom }
+            }
+        }
+        val symptom = timeline.filterIsInstance<TimelineEntry.Symptom>().single()
+        assertEquals(pastTimestamp, symptom.symptom.timestamp)
+    }
+
+    @Test
+    fun `editing a symptom date follows the new day`() = runBlocking {
+        val repository = RefluxRepository.create(db)
+        val yesterday = DateTimeUtils.getStartAndEndOfDay(-1).first + 9 * 60 * 60 * 1000L
+        val symptomId = repository.addSymptom(
+            timestamp = yesterday,
+            symptomType = "Sodbrennen",
+            intensity = 4,
+            durationMinutes = null,
+            notes = "bleibt"
+        )
+
+        viewModel.updateSymptom(
+            symptomId = symptomId,
+            timestamp = DateTimeUtils.getStartAndEndOfDay(-4).first + 20 * 60 * 60 * 1000L,
+            symptomType = "Sodbrennen",
+            intensity = 5,
+            durationMinutes = null,
+            notes = "verschoben"
+        )
+
+        withTimeout(5_000) {
+            while (viewModel.selectedDayOffset.value != -4) delay(10)
+        }
+        assertEquals(-4, repository.getSymptomDetails(symptomId)?.symptom?.let {
+            DateTimeUtils.localDayOffset(it.timestamp)
+        })
+    }
 }

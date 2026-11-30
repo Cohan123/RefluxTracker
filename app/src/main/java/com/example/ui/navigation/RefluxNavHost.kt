@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -31,6 +32,7 @@ import androidx.navigation.navArgument
 import com.example.ui.RefluxViewModel
 import com.example.ui.analysis.AnalysisScreen
 import com.example.ui.dashboard.DashboardScreen
+import com.example.ui.food.CustomCategoriesScreen
 import com.example.ui.food.FoodsScreen
 import com.example.ui.habit.HabitsScreen
 import com.example.ui.meal.AddMealScreen
@@ -44,6 +46,7 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector?
     object Foods : Screen("foods", "Lebensmittel", Icons.Default.Restaurant)
     object Analysis : Screen("analysis", "Trigger", Icons.Default.Analytics)
     object Habits : Screen("habits", "Gewohnheiten")
+    object CustomCategories : Screen("custom_categories", "Eigene Kategorien")
 
     object AddMeal : Screen("add_meal", "Mahlzeit erfassen")
     object EditMeal : Screen("edit_meal/{mealId}", "Mahlzeit bearbeiten") {
@@ -70,6 +73,8 @@ fun RefluxNavHost(
     navController: NavHostController = rememberNavController()
 ) {
     val context = LocalContext.current
+    // New entries start on the day currently selected in the timeline.
+    val selectedDayOffset by viewModel.selectedDayOffset.collectAsStateWithLifecycle()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
@@ -150,12 +155,22 @@ fun RefluxNavHost(
             composable(Screen.Foods.route) {
                 FoodsScreen(
                     viewModel = viewModel,
-                    onNavigateToHabits = { navController.navigate(Screen.Habits.route) }
+                    onNavigateToHabits = { navController.navigate(Screen.Habits.route) },
+                    onNavigateToCustomCategories = {
+                        navController.navigate(Screen.CustomCategories.route)
+                    }
                 )
             }
 
             composable(Screen.Habits.route) {
                 HabitsScreen(
+                    viewModel = viewModel,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Screen.CustomCategories.route) {
+                CustomCategoriesScreen(
                     viewModel = viewModel,
                     onNavigateBack = { navController.popBackStack() }
                 )
@@ -168,14 +183,16 @@ fun RefluxNavHost(
             composable(Screen.AddMeal.route) {
                 AddMealScreen(
                     viewModel = viewModel,
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    initialDayOffset = selectedDayOffset
                 )
             }
 
             composable(Screen.AddSymptom.route) {
                 AddSymptomScreen(
                     viewModel = viewModel,
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    initialDayOffset = selectedDayOffset
                 )
             }
 

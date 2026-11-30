@@ -199,6 +199,38 @@ class RefluxAnalyticsExtensionsTest {
     }
 
     @Test
+    fun `user-defined category is analysed like a built-in one`() {
+        val gluten = FoodCategories.Definition("custom_gluten", "Gluten")
+        val catalogue = FoodCategories.definitions(listOf(gluten))
+        val bread = food(1, "Brot", "custom_gluten", catalogue = catalogue)
+        val rice = food(2, "Reis")
+
+        val meals = listOf(
+            mealWithFoods(1, day(-6) + 12 * HOUR, bread),
+            mealWithFoods(2, day(-5) + 12 * HOUR, bread),
+            mealWithFoods(3, day(-4) + 12 * HOUR, bread),
+            mealWithFoods(4, day(-3) + 12 * HOUR, rice),
+            mealWithFoods(5, day(-2) + 12 * HOUR, rice),
+            mealWithFoods(6, day(-1) + 12 * HOUR, rice)
+        )
+        val symptoms = listOf(
+            symptom(1, day(-6) + 13 * HOUR, intensity = 5),
+            symptom(2, day(-5) + 13 * HOUR, intensity = 7),
+            symptom(3, day(-3) + 13 * HOUR, intensity = 4)
+        )
+
+        val summary = summary(meals, symptoms, days = 7, categories = catalogue)
+        val factor = summary.factorAssociations.single { it.label == "Gluten" }
+
+        assertEquals("category:custom_gluten", factor.key)
+        assertEquals(FactorKind.CATEGORY, factor.kind)
+        assertEquals(3, factor.exposedMealCount)
+        assertEquals(3, factor.unexposedMealCount)
+        assertEquals(2, factor.exposedSymptomMealCount)
+        assertEquals(1, factor.unexposedSymptomMealCount)
+    }
+
+    @Test
     fun `large portion at meal level is a factor even without food categories`() {
         val neutralFood = food(1, "Reis")
         val meals = listOf(
@@ -243,13 +275,15 @@ class RefluxAnalyticsExtensionsTest {
     private fun summary(
         meals: List<MealWithFoods>,
         symptoms: List<SymptomWithDetails>,
-        days: Int
+        days: Int,
+        categories: List<FoodCategories.Definition> = FoodCategories.ALL
     ): AnalyticsSummary = RefluxAnalyticsService.getAnalyticsSummary(
         meals = meals,
         symptoms = symptoms,
         timeWindowDays = days,
         nowMillis = NOW,
-        timeZone = UTC
+        timeZone = UTC,
+        categories = categories
     )
 
     private fun meal(
@@ -286,12 +320,17 @@ class RefluxAnalyticsExtensionsTest {
         foods = listOf(food.copy(id = id * 100 + food.id))
     )
 
-    private fun food(id: Long, name: String, vararg categories: String): FoodEntity =
+    private fun food(
+        id: Long,
+        name: String,
+        vararg categories: String,
+        catalogue: List<FoodCategories.Definition> = FoodCategories.ALL
+    ): FoodEntity =
         FoodEntity(
             id = id,
             name = name,
             category = "Test",
-            categories = FoodCategories.encode(categories.toList())
+            categories = FoodCategories.encode(categories.toList(), catalogue)
         )
 
     private fun symptom(

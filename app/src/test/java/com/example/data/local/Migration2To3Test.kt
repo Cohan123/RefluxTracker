@@ -93,7 +93,7 @@ class Migration2To3Test {
         SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READONLY).use { raw ->
             raw.rawQuery("PRAGMA user_version", null).use { cursor ->
                 assertTrue(cursor.moveToFirst())
-                assertEquals(3, cursor.getInt(0))
+                assertEquals(4, cursor.getInt(0))
             }
             raw.rawQuery("SELECT COUNT(*) FROM meals", null).use { cursor ->
                 assertTrue(cursor.moveToFirst())

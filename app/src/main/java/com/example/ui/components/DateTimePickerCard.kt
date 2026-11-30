@@ -119,7 +119,8 @@ fun DateTimePickerCard(
                     "${DateTimeUtils.formatTime(timestamp)} Uhr",
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.testTag("timestamp_display")
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),

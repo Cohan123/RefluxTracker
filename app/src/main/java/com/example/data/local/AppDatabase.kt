@@ -8,6 +8,7 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import com.example.data.model.ActivityEntity
+import com.example.data.model.FoodCategoryEntity
 import com.example.data.model.FoodEntity
 import com.example.data.model.HabitOverrideEntity
 import com.example.data.model.MealEntity
@@ -28,6 +29,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 @Database(
     entities = [
         FoodEntity::class,
+        FoodCategoryEntity::class,
         MealEntity::class,
         MealFoodCrossRef::class,
         SymptomEntity::class,
@@ -37,11 +39,12 @@ import java.util.concurrent.CopyOnWriteArrayList
         SymptomRemedyCrossRef::class,
         HabitOverrideEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun foodDao(): FoodDao
+    abstract fun foodCategoryDao(): FoodCategoryDao
     abstract fun mealDao(): MealDao
     abstract fun symptomDao(): SymptomDao
     abstract fun activityDao(): ActivityDao
@@ -144,7 +147,7 @@ abstract class AppDatabase : RoomDatabase() {
                 AppDatabase::class.java,
                 DB_NAME
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)
