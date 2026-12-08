@@ -73,6 +73,7 @@ import com.example.data.model.FoodCategories
 import com.example.data.model.FoodEntity
 import com.example.data.model.MealTypes
 import com.example.ui.RefluxViewModel
+import com.example.ui.components.CategoryChipGrid
 import com.example.ui.components.DateTimePickerCard
 import com.example.util.DateTimeUtils
 
@@ -331,7 +332,10 @@ fun AddMealScreen(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
-                                TextButton(onClick = { showAddFoodDialog = true }) {
+                                TextButton(
+                                    onClick = { showAddFoodDialog = true },
+                                    modifier = Modifier.testTag("add_custom_food_button")
+                                ) {
                                     Icon(
                                         imageVector = Icons.Default.Add,
                                         contentDescription = null,
@@ -552,24 +556,17 @@ fun AddMealScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(6.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        allCategories.forEach { category ->
-                            FilterChip(
-                                selected = category.key in newFoodCategories,
-                                onClick = {
-                                    newFoodCategories = if (category.key in newFoodCategories) {
-                                        newFoodCategories - category.key
-                                    } else {
-                                        newFoodCategories + category.key
-                                    }
-                                },
-                                label = { Text(category.label) }
-                            )
+                    CategoryChipGrid(
+                        categories = allCategories,
+                        selected = newFoodCategories,
+                        onToggle = { key ->
+                            newFoodCategories = if (key in newFoodCategories) {
+                                newFoodCategories - key
+                            } else {
+                                newFoodCategories + key
+                            }
                         }
-                    }
+                    )
                 }
             },
             confirmButton = {

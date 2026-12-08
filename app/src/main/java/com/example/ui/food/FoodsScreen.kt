@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.FoodCategories
 import com.example.data.model.FoodEntity
 import com.example.ui.RefluxViewModel
+import com.example.ui.components.CategoryChipGrid
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -383,27 +384,15 @@ private fun CategoryDialog(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    categories.forEach { category ->
-                        FilterChip(
-                            selected = category.key in selected,
-                            onClick = {
-                                onSelectedChange(
-                                    if (category.key in selected) {
-                                        selected - category.key
-                                    } else {
-                                        selected + category.key
-                                    }
-                                )
-                            },
-                            label = { Text(category.label) },
-                            modifier = Modifier.testTag("food_category_${category.key}")
+                CategoryChipGrid(
+                    categories = categories,
+                    selected = selected,
+                    onToggle = { key ->
+                        onSelectedChange(
+                            if (key in selected) selected - key else selected + key
                         )
                     }
-                }
+                )
             }
         },
         confirmButton = {

@@ -171,6 +171,10 @@ Voraussetzungen: JDK 17+, Android SDK mit Platform 36 und Build-Tools 36.0.0.
 - **Dashboard-Kontrast:** Die drei Überblickskarten nutzen feste dunkle Textfarben auf ihren hellen Farbtönen. Zuvor folgte der Text dem Theme und wurde im Dark Mode auf hellem Hintergrund fast weiß (Kontrast ~1,3:1). WCAG-AA-Kontrast (≥ 4,5:1) ist jetzt per `MetricCardContrastTest` abgesichert.
 - **Eigene Kategorien:** Neuer Verwaltungsbildschirm unter „Lebensmittel“, neue Tabelle und Migration, dynamische Chips in Erfassung/Bearbeitung sowie automatische Berücksichtigung in Trigger-Matrix und Arztbericht.
 
+### Bugfix 2026-12-08
+
+- **Eigene Kategorien im „Neues Lebensmittel"-Dialog:** Eigene Kategorien standen zuvor am Ende der 18 Standardkategorien und waren im Dialog abgeschnitten. Sie werden jetzt zuerst in einer eigenen Rubrik „Eigene Kategorien" angezeigt; die Chip-Liste ist zusätzlich scrollbar, damit alle Kategorien erreichbar bleiben. Betroffen waren sowohl der Lebensmittel-Dialog als auch „Neues Lebensmittel anlegen" beim Erfassen einer Mahlzeit.
+
 ### Änderungen dieser Ausbaustufe
 
 Geänderte/neue Dateien (Auszug):
@@ -181,7 +185,7 @@ Geänderte/neue Dateien (Auszug):
 - Bericht: `report/DoctorReportBuilder.kt`, `report/DoctorReportPdf.kt`, `report/ReportSettings.kt`
 - Tests: `FoodCategoriesTest`, `DateTimeUtilsLocalDayTest`, `HabitDetectorTest`, `HabitsScreenTest`, `RefluxAnalyticsExtensionsTest`, `DoctorReportBuilderTest`, `Migration2To3Test`, `Migration1To2Test` (v3-Erwartung), `SettingsReportTest`, `RefluxViewModelDateTest`, `AnalysisScreenTest` (neue Karten)
 
-Tests: `./gradlew :app:testDebugUnitTest` → 137 Tests, 0 Fehler, 1 übersprungen (SQLCipher-Nativtest unter Robolectric). Lint und `assembleDebug` laufen erfolgreich.
+Tests: `./gradlew :app:testDebugUnitTest` → 156 Tests, 0 Fehler, 1 übersprungen (SQLCipher-Nativtest unter Robolectric). Lint und `assembleDebug` laufen erfolgreich.
 
 Offene Punkte:
 
